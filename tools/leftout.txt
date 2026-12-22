@@ -1,0 +1,2 @@
+# Players who asked to be left out: one key a line (the page shows a player's key under "Find my games").
+# tools/build.py gives them the number 0 in every game and takes their key out of docs/data/keys.json.
