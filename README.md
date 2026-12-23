@@ -50,9 +50,7 @@ If you do not want to be in here, read on.
 
 ## Being left out
 
-1. Open your own page under "Find a player" and press "Show my key" at the end of it.
-2. Open an issue with the key. You do not need to write your name. Somebody who tries all names can still find out whose key it is.
-3. We add the key to `tools/leftout.txt` and build again. Your name is then in none of the files, your number is 0 in every game, and nobody can find you on the page.
+Open an issue with your name in the game. We build again without it: your name is then in none of the files, your number is 0 in every game, and nobody can find you on the page.
 
 The games themselves stay, because seven others played in them. We also replace the old files in the history of this repository, but we cannot call back copies that others have already made. Your names on the source's pages are up to the source.
 

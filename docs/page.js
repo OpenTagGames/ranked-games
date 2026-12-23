@@ -218,7 +218,7 @@ const TITLE = document.title;
 async function openPlayer(n, scroll = true) {
   const now = ++asked, name = called(n); $('me').hidden = true; $('said').textContent = 'Loading the games.'; $('name').value = name; if (scroll) $('mine').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
   try { await table(); } catch { if (now === asked) $('said').textContent = 'The games could not be loaded. Please try again.'; return; }
-  if (now !== asked) return; me = n; rows = []; rival = null; replays = new Set(); $('saidother').textContent = $('othername').value = ''; $('key').textContent = ''; $('showkey').hidden = false; document.title = `${name}, ranked games`;
+  if (now !== asked) return; me = n; rows = []; rival = null; replays = new Set(); $('saidother').textContent = $('othername').value = ''; document.title = `${name}, ranked games`;
   for (let i = 0; i < all.n; i++) for (let s = all.first[i]; s < all.first[i + 1]; s++) if (all.number[s] === n) rows.push({ i, s, won: all.red[i] > all.blue[i] === (all.team[s] === 1) });
   labels(); still = null; paint();
   if (!rows.length && !ratedOf.has(n)) { $('said').textContent = `${name} is in the files, but in no complete game.`; return; }
@@ -332,14 +332,6 @@ $('curve').onpointermove = $('curve').onpointerdown = at;
 $('curve').onkeydown = (e) => { const to = { ArrowLeft: mark - 1, ArrowDown: mark - 1, ArrowRight: mark + 1, ArrowUp: mark + 1, PageDown: mark - 20, PageUp: mark + 20, Home: 0, End: curve.length - 1 }[e.key]; if (to === undefined || mark === null) return; e.preventDefault(); mark = Math.max(0, Math.min(curve.length - 1, to)); point(); };
 let wideAs = 0; new ResizeObserver(() => { const w = $('curve').clientWidth; if (w && w !== wideAs) { wideAs = w; draw(); point(); } }).observe($('curve'));
 
-/* the key for being left out: strip.py in tools/ makes the same one */
-$('showkey').onclick = async () => {
-  const n = me, E = new TextEncoder(); $('showkey').hidden = true; $('key').textContent = 'One moment.';
-  try {
-    const k = await crypto.subtle.importKey('raw', E.encode(plain(called(n))), 'PBKDF2', false, ['deriveBits']), bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: E.encode('ranked-games 2026'), iterations: 600000 }, k, 96);
-    if (n === me) $('key').textContent = [...new Uint8Array(bits)].map((x) => x.toString(16).padStart(2, '0')).join('');
-  } catch { if (n === me) { $('key').textContent = 'The key could not be made. Please try again.'; $('showkey').hidden = false; } }
-};
 
 /* ---------- the address: ?player=<name>&kind=ctf|nf&season=<number>|unknown&month=<year-month>&game=<number> ---------- */
 async function route(first) {
