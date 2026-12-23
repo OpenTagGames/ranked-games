@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ranked games, second by second</title>
-<meta name="description" content="Watch real ranked games of the classic flag game as a time line, find your own games, and download all of them.">
+<meta name="description" content="Watch real ranked games of the classic flag game as a time line, find any player, and download all of them.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23f2b84b'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="page.css">
 <main>
@@ -11,32 +11,32 @@
   <section class="card" id="watch" aria-label="One game">
     <div class="pick"><label>Map<select id="map"></select></label><button id="other">Another game</button></div>
     <div class="board"><div class="red"><span id="redname">Red</span><b id="red">0</b></div><div class="clock"><b id="clock">0:00</b><span id="which"></span></div><div class="blue"><span id="bluename">Blue</span><b id="blue">0</b></div></div>
-    <canvas id="line" role="img" aria-label="Time line of the game"></canvas>
+    <div class="time"><div id="names"></div><canvas id="line" role="img" aria-label="Time line of the game"></canvas></div>
     <input type="range" id="at" min="0" max="1000" value="0" aria-label="Time in the game">
-    <div class="keys"><button id="play" class="main">Pause</button><label>Speed<select id="speed"><option value="4">4 times</option><option value="16" selected>16 times</option><option value="40">40 times</option></select></label><p id="now" class="now"></p></div>
+    <div class="keys"><button id="play" class="main">Pause</button><label>Speed<select id="speed"><option value="4">4 times</option><option value="16" selected>16 times</option><option value="40">40 times</option></select></label><p id="now" class="now"></p><a class="button" id="roll" hidden>Watch the balls roll</a><button id="link">Copy link to this game</button></div>
     <p class="legend"><span><i class="bar"></i>holds the flag</span><span><i class="cap"></i>capture</span><span><i class="pop"></i>pop</span><span><i class="ret"></i>return</span><span><i class="tag"></i>tag</span><span><i class="pup"></i>power-up</span></p>
   </section>
   <section class="pick" style="align-items:center"><p>Do you have the replay file of a game?</p><a class="button" href="../replay-viewer/">Watch it here</a></section>
-  <section><h2>What the games say</h2><div class="facts" id="facts"></div></section>
   <section id="mine">
-    <h2>Find my games</h2>
-    <form id="ask" class="pick"><label>Your registered name<input id="name" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40"></label><button class="main">Find</button></form>
-    <p class="small">The name stays in your browser. Players are only numbers here, and your browser works out which number is yours.</p>
+    <h2>Find a player</h2>
+    <form id="ask" class="pick"><label>Name, or a part of it<span class="combo"><input id="name" role="combobox" aria-label="Name, or a part of it" aria-expanded="false" aria-autocomplete="list" aria-controls="namelist" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40"><ul id="namelist" role="listbox" aria-label="Players" hidden></ul></span></label><button class="main">Find</button></form>
     <p id="said" role="status"></p>
     <div id="me" hidden>
+      <h2 id="who"></h2><p id="sum"></p>
       <div class="pick"><label>Map<select id="fmap"></select></label><label>Month<select id="fmonth"></select></label><button id="csv">Download these games as CSV</button></div>
       <div class="facts" id="totals"></div>
       <h3>Month by month</h3><div class="pick"><label>Show<select id="measure"></select></label></div><div id="months" class="bars"></div>
-      <h3>Your maps</h3><p id="best"></p><div id="mymaps" class="bars"></div>
+      <h3>Maps</h3><p id="best"></p><div id="mymaps" class="bars"></div>
       <h3>With and against</h3>
-      <form id="askother" class="pick"><label>Another player's name<input id="othername" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40"></label><button>Compare</button></form><p id="saidother" role="status"></p>
+      <form id="askother" class="pick"><label>Another player's name<span class="combo"><input id="othername" role="combobox" aria-label="Another player's name" aria-expanded="false" aria-autocomplete="list" aria-controls="otherlist" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40"><ul id="otherlist" role="listbox" aria-label="Players" hidden></ul></span></label><button>Compare</button></form><p id="saidother" role="status"></p>
       <div class="wide"><table id="mates"></table></div>
-      <h3>Your games</h3><div class="pick"><label>Order<select id="order"><option value="new">Newest month first</option><option value="old">Oldest month first</option><option value="captures">Most captures</option><option value="returns">Most returns</option><option value="hold">Longest hold</option></select></label></div>
-      <div class="wide"><table id="games"></table></div><button id="more">Show more</button>
-      <p class="small">Your key, if you want to be left out: <code id="key"></code>. <a href="https://github.com/OpenTagGames/ranked-games#being-left-out">How that works</a></p>
+      <h3>Games</h3><div class="pick"><label>Order<select id="order"><option value="new">Newest month first</option><option value="old">Oldest month first</option><option value="captures">Most captures</option><option value="returns">Most returns</option><option value="hold">Longest hold</option></select></label></div>
+      <div class="wide list"><table id="games"></table></div><button id="more">Show more</button>
+      <p class="small">Is this you, and you want to be left out? <button id="showkey">Show my key</button> <code id="key"></code> <a href="https://github.com/OpenTagGames/ranked-games#being-left-out">How that works</a></p>
     </div>
   </section>
-  <section><h2>Take the data</h2><p>All games as Parquet and CSV, with every grab, capture, pop and return. <a href="https://github.com/OpenTagGames/ranked-games">Files, columns and a short loader</a></p></section>
+  <section><h2>What the games say</h2><div class="facts" id="facts"></div></section>
+  <section><h2>Take the data</h2><p>All games as Parquet and CSV, with every grab, capture, pop and return, and the players' names. <a href="https://github.com/OpenTagGames/ranked-games">Files, columns and a short loader</a></p></section>
   <footer class="small">Match data: TagPro Analytics (<a href="https://tagpro.eu">tagpro.eu</a>). This collection: CC BY 4.0. An unofficial fan project.</footer>
 </main>
 <script type="module" src="page.js"></script>

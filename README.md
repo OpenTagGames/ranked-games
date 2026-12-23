@@ -2,7 +2,7 @@
 
 [![A ranked game replayed as a time line](media/film.webp)](https://opentaggames.github.io/ranked-games/)
 
-**[Watch a game, or find your own](https://opentaggames.github.io/ranked-games/)**: pick a map and a real game runs as a time line. Type your name and see your captures, returns and hold time month by month, your best map, and how you do with and against others.
+**[Watch a game, or find a player](https://opentaggames.github.io/ranked-games/)**: pick a map and a real game runs as a time line, with the players' names. Type part of any name and see that player's captures, returns and hold time month by month, the best map, results with and against others, and every game. Each player and each game has its own address to send, and the games can be downloaded as CSV.
 
 This is every ranked game we hold: 60,922 games from March to November 2026, 55,793 of them complete, with 25,262,905 events and 1,522 registered players.
 
@@ -31,33 +31,34 @@ JavaScript: `node tools/load.mjs` reads the same tables as CSV with nothing to i
 |---|---|---|
 | `data/games.parquet` | one row a game | 428 kB |
 | `data/games.csv.gz` | one row a game | 473 kB |
-| `data/players.parquet` | one row for each player of a game, with sums | 5 MB |
-| `data/players.csv.gz` | one row for each player of a game, with sums | 7 MB |
+| `data/players.parquet` | one row for each player of a game, with name and sums | 5 MB |
+| `data/players.csv.gz` | one row for each player of a game, with name and sums | 8 MB |
 | `data/events-*.parquet` | one row for each grab, capture, pop and so on (6 files) | 73 MB |
 | `data/events-*.csv.gz` | one row for each grab, capture, pop and so on (6 files) | 122 MB |
 
 [COLUMNS.md](COLUMNS.md) says what each column means and which games were left out. To look first: [three games](data/sample-events.csv).
 
-## Who can be found in here
+## Names
 
-There are no names, no servers, no match numbers and no dates, only the month. Each player has one lasting number, made at random. But numbers are not a disguise:
+The files show the names that registered players had in public ranked games. The source's own public pages show the same names.
 
-- **Whoever knows a name can find that player's games.** "Find my games" does exactly that, for any registered name. `docs/data/keys.json` holds a slow salted hash of each name. Somebody with a list of names can try them all.
-- **Whoever recognizes one game knows the numbers in it.** Map, score and exact length often fit only one game on the source's public match pages, and those pages show the names. From there a number leads to all games of that player here.
+- Each player has one lasting number and one name, spelled as in that player's newest game here. Somebody who took a different name is two players here.
+- Players without a registered name have no name in the files, and a new number in each game. The page calls them "Some Ball".
+- There are no servers, no match numbers, no account numbers and no dates, only the month.
 
-The source's own public pages also show each player's games by name. If you do not want to be in this collection, read on.
+If you do not want to be in here, read on.
 
 ## Being left out
 
-1. Type your name under "Find my games" and copy your key. It stands at the end of your page.
-2. Open an issue with the key and nothing else. Do not write your name.
-3. We add the key to `tools/leftout.txt` and build again. Your number becomes 0 in every game, and your name is no longer found.
+1. Open your own page under "Find a player" and press "Show my key" at the end of it.
+2. Open an issue with the key. You do not need to write your name. Somebody who tries all names can still find out whose key it is.
+3. We add the key to `tools/leftout.txt` and build again. Your name is then in none of the files, your number is 0 in every game, and nobody can find you on the page.
 
 The games themselves stay, because seven others played in them. We also replace the old files in the history of this repository, but we cannot call back copies that others have already made. Your names on the source's pages are up to the source.
 
 ## How it is made
 
-`tools/strip.py` reads the source's bulk files and writes games without names. `tools/build.py` makes all files here from that. The table from name to number stays on one computer and is not published.
+`tools/strip.py` reads the source's bulk files and writes the games with a number for each player, and the name of each number. `tools/build.py` makes all files here from that and leaves out who asked for it.
 
 ## Source and licence
 

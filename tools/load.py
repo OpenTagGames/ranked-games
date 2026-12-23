@@ -7,4 +7,4 @@ players = pd.read_parquet('data/players.parquet')
 events = pd.concat(pd.read_parquet(f) for f in sorted(glob.glob('data/events-*.parquet')))
 good = games[games.complete == 1]
 print(len(good), 'complete games,', len(events), 'events')
-print(players[players.game.isin(good.game)].groupby('number').captures.mean().nlargest(5))
+print(players[players.game.isin(good.game)].groupby('name').captures.mean().nlargest(5))

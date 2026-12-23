@@ -22,6 +22,7 @@ Every table comes as Parquet and as gzipped CSV with the same columns. An empty 
 |---|---|
 | `game`, `player` | the game, and the player's place in it: 1 to 8, more when somebody was replaced. The places are dealt at random in each game |
 | `number` | the player's lasting number, the same in every game. A player without a registered name gets a new number in each game. 0 is a player who asked to be left out |
+| `name` | the player's name, spelled as in the newest game here. One number has one name. Empty for players without a registered name and for those who asked to be left out |
 | `team` | 1 red, 2 blue. The last team, if the player changed sides |
 | `captures`, `grabs`, `returns`, `tags`, `power_ups` | how often |
 | `drops`, `pops` | popped while holding the flag, popped without it. Add both for all pops |

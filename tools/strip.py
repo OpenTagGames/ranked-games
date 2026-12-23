@@ -1,5 +1,7 @@
 """python3 -I tools/strip.py <folder with the source's bulk files> <private folder> <out.jsonl.gz> <keys.json>
-Step 1 of 2. Reads the source's bulk files, which hold names, and writes games without names. One process, standard library only.
+python3 -I tools/strip.py names <folder with the source's bulk files> <private folder> <names.json>
+Step 1 of 2. Reads the source's bulk files and writes the games with a number for each player. One process, standard library only.
+The second form writes the name of each number, spelled as in the player's newest public ranked game. Names seen only in private rooms are not in it.
 The private folder keeps the table from name to number, so that a player has the same number in the next build. It is never published.
 Out, one line a game, months in order and games of a month in a random order: [month, map, length in frames, finished, private room, [red, blue],
 [[player number, side at the start, the source's packed events] ... in a random order]]"""
@@ -16,6 +18,27 @@ def key(name):
     return hashlib.pbkdf2_hmac('sha256', plain(name).encode(), SALT.encode(), ROUNDS, BYTES).hex()
 
 
+def registered(p):
+    return bool(p['auth'] and plain(p['name']) and '\u2022\u2022\u2022' not in p['name'])
+
+
+def newest(bulk):
+    found = {}
+    for f in sorted(glob.glob(os.path.join(bulk, 'matches_*.json.gz'))):
+        for m in json.load(gzip.open(f)).values():
+            for p in m['players'] if m['timeLimit'] == 8 and not m['group'] else ():
+                if registered(p) and m['date'] >= found.get(plain(p['name']), (0,))[0]:
+                    found[plain(p['name'])] = (m['date'], unicodedata.normalize('NFC', p['name']).strip())
+    return found
+
+
+def names(found, private, out):
+    table = json.load(open(os.path.join(private, 'numbers.json')))
+    with open(os.open(out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w', encoding='utf-8') as o:
+        json.dump({str(table[w][0]): name for w, (_, name) in sorted(found.items())}, o, ensure_ascii=False)
+    print('names', len(found))
+
+
 def main(bulk, private, out, keys):
     os.makedirs(private, mode=0o700, exist_ok=True)
     games, spelled, count = [], collections.defaultdict(set), collections.Counter()
@@ -26,7 +49,7 @@ def main(bulk, private, out, keys):
             seats, seen = [], set()
             for p in m['players']:
                 name = p['name']
-                known = p['auth'] and plain(name) and '\u2022\u2022\u2022' not in name
+                known = registered(p)
                 who = plain(name) if known else None
                 if known and who in seen:
                     count['one name twice in a game'] += 1
@@ -68,4 +91,7 @@ def main(bulk, private, out, keys):
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:5])
+    if sys.argv[1] == 'names':
+        names(newest(sys.argv[2]), *sys.argv[3:5])
+    else:
+        main(*sys.argv[1:5])

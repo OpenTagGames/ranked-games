@@ -1,6 +1,6 @@
-"""python3 tools/build.py <games.jsonl.gz> <keys.json> <maps.json> [processes]
-Step 2 of 2. Works on games without names (from tools/strip.py). Writes data/ and docs/data/. Needs numpy and pyarrow.
-Players whose key stands in tools/leftout.txt become number 0 in every game and lose their key."""
+"""python3 tools/build.py <games.jsonl.gz> <keys.json> <maps.json> <names.json> [processes]
+Step 2 of 2. Works on what tools/strip.py wrote. Writes data/ and docs/data/. Needs numpy and pyarrow.
+Players whose key stands in tools/leftout.txt become number 0 without a name in every game."""
 import collections, gzip, io, json, os, random, struct, sys
 from multiprocessing import Pool
 import numpy as np
@@ -92,7 +92,7 @@ def many(lines):
     return [read(x) for x in lines]
 
 
-def main(source, keyfile, mapfile, procs=4):
+def main(source, keyfile, mapfile, namefile, procs=4):
     lines = gzip.open(source, 'rt').read().splitlines()
     with Pool(int(procs)) as pool:
         games = [g for part in pool.imap(many, [lines[i:i + 200] for i in range(0, len(lines), 200)]) for g in part]
@@ -103,7 +103,7 @@ def main(source, keyfile, mapfile, procs=4):
     out = {l.split('#')[0].strip() for l in open(out_file)} - {''}
     gone_numbers = {keys['keys'][k] for k in out if k in keys['keys']}
     present = {s[1] for g in games for s in g[5]}
-    known = {k: n for k, n in keys['keys'].items() if k not in out and n in present}   # a name seen only in private rooms gets no key
+    called = {int(n): name for n, name in json.load(open(namefile, encoding='utf-8')).items() if int(n) in present and int(n) not in gone_numbers}
     for g in games:
         for s in g[5]:
             if s[1] in gone_numbers:
@@ -120,7 +120,7 @@ def main(source, keyfile, mapfile, procs=4):
 
     def save(table, name):
         pq.write_table(table, os.path.join(ROOT, 'data', name + '.parquet'), compression='zstd', compression_level=19,
-                       use_dictionary=[c for c in table.column_names if c in ('kind', 'month', 'map_name', 'mode', 'complete', 'overtime')],
+                       use_dictionary=[c for c in table.column_names if c in ('kind', 'month', 'name', 'map_name', 'mode', 'complete', 'overtime')],
                        column_encoding={'game': 'DELTA_BINARY_PACKED', 'tick': 'DELTA_BINARY_PACKED'} if 'tick' in table.column_names else None)
         with open(os.path.join(ROOT, 'data', name + '.csv.gz'), 'wb') as f:
             f.write(gzip.compress(text(table), 9, mtime=0))
@@ -140,6 +140,7 @@ def main(source, keyfile, mapfile, procs=4):
     T = {h: P[:, i] for i, h in enumerate(head)}
     small = {h: pa.array(T[h].astype(np.int32)) for h in head[:11]}
     none = lambda a: pa.array(np.round(a / 60, 2), mask=a < 0)
+    small = {**{h: small[h] for h in head[:3]}, 'name': pa.array([called.get(x) for x in T['number'].tolist()], pa.string()), **{h: small[h] for h in head[3:11]}}
     players = pa.table({**small, **{h: none(T[h]) for h in head[11:]}})
     save(players, 'players')
     E = np.array([[i, *e] for i, g in enumerate(games, 1) for e in g[6]], np.int32)
@@ -159,15 +160,15 @@ def main(source, keyfile, mapfile, procs=4):
             open(os.path.join(ROOT, 'data', 'sample-games.csv'), 'wb').write(text(sheet.slice(0, 3)))
             open(os.path.join(ROOT, 'data', 'sample-players.csv'), 'wb').write(text(players.slice(0, sum(len(g[5]) for g in games[:3]))))
         at, part = stop, part + 1
-    page(games, names, known, keys, maps)
+    page(games, names, called, maps)
     print(json.dumps({'games': n, 'private rooms left out': private, 'complete': why[''], 'not complete': {k: v for k, v in why.items() if k}, 'events': len(E),
           'kinds': {k: int((E[:, 4] == i).sum()) for i, k in enumerate(KINDS)}, 'blocking left out': sum(g[8] for g in games), 'seats': len(P), 'most seats': int(P[:, 1].max()), 'numbers': len(set(T['number'].tolist())),
-          'with a key': len(known), 'left out on request': len(gone_numbers), 'maps': len(maps), 'maps without an id': [(names[str(m)][0], rows[m]) for m in maps if names[str(m)][2] is None],
+          'with a name': len(called), 'left out on request': len(gone_numbers), 'maps': len(maps), 'maps without an id': [(names[str(m)][0], rows[m]) for m in maps if names[str(m)][2] is None],
           'modes': dict(collections.Counter(names[str(g[1])][1] for g in games)), 'months': dict(collections.Counter(g[0] for g in games)),
           'more than eight': sum(len(g[5]) > 8 for g in games), 'fewer than eight': sum(len(g[5]) < 8 for g in games)}, indent=1))
 
 
-def page(games, names, known, keys, maps):
+def page(games, names, called, maps):
     """docs/data: what the page loads. All numbers little-endian."""
     good = [(i, g) for i, g in enumerate(games, 1) if not g[4]]
     months = sorted({g[0] for _, g in good})
@@ -193,7 +194,10 @@ def page(games, names, known, keys, maps):
                 w += bytes((d, (s - 1) << 4 | (team == 2) << 3 | kind))
             block.append(struct.pack('<I', len(w)) + w)
         open(os.path.join(ROOT, f'docs/data/lines/{k // BLOCK}.gz'), 'wb').write(gzip.compress(b''.join(block), 9, mtime=0))
-    json.dump({k: keys[k] for k in ('salt', 'rounds', 'bytes')} | {'keys': known}, open(os.path.join(ROOT, 'docs/data/keys.json'), 'w'), separators=(',', ':'))
+    # every name with its number and how many complete games, most games first
+    played = collections.Counter(s[1] for s in seats)
+    json.dump(sorted(([n, name, played[n]] for n, name in called.items()), key=lambda x: (-x[2], x[1].lower())),
+              open(os.path.join(ROOT, 'docs/data/names.json'), 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
     # sums
     grabs = scored = short = long_lost = early = 0
     holds, lead2, back2, firstwin, guard, alive = [], 0, 0, 0, 0, 0
@@ -231,12 +235,12 @@ def page(games, names, known, keys, maps):
         if len(pick[g[1]]) < 4 and j not in pick[g[1]]:
             pick[g[1]].append(j)
     front = {'games': n, 'all': len(games), 'months': months, 'block': BLOCK, 'maps': [[names[str(m)][0], names[str(m)][2], names[str(m)][1], *per[m]] for m in where],
-             'pick': [[[j, good[j][1][2], *good[j][1][3], months.index(good[j][1][0]), len(good[j][1][5])] for j in pick[m]] for m in where],
+             'pick': [[[j, good[j][1][2], *good[j][1][3], months.index(good[j][1][0]), [s[1] for s in good[j][1][5]], good[j][0]] for j in pick[m]] for m in where],
              'sums': {'grabs': grabs, 'scored': scored, 'under_two_seconds': short, 'longest_lost': long_lost, 'behind_two_and_won': back2, 'first_wins': firstwin,
                       'guarding_share': guard / alive, 'overtime': sum(p[3] for p in per.values())}}
-    json.dump(front, open(os.path.join(ROOT, 'docs/data/front.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
+    json.dump(front, open(os.path.join(ROOT, 'docs/data/front.json'), 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
     print(json.dumps(front['sums']), n)
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:5])
+    main(*sys.argv[1:6])
