@@ -29,3 +29,5 @@ button { cursor: pointer; } button.main { background: var(--main); border-color:
 .row { display: grid; grid-template-columns: 150px 1fr 74px; gap: 12px; align-items: center; } .row > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .bar { height: 26px; background: #232b32; border-radius: 6px; overflow: hidden; } .bar i { display: block; height: 100%; background: var(--main); border-radius: 6px; }
 @media (max-width: 520px) { .row { grid-template-columns: 112px 1fr 62px; font-size: 15px; } }
+a.button { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 18px; color: #1c1404; background: var(--main); border-radius: 10px; font-weight: 700; text-decoration: none; }
+header .code { display: flex; align-items: center; gap: 8px; width: fit-content; min-height: 44px; margin: 0 0 8px auto; color: var(--text); font-weight: 600; text-decoration: none; } header .code:hover { color: var(--main); }
