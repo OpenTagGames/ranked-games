@@ -7,7 +7,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23f2b84b'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="page.css">
 <main>
-  <header><a class="code" href="https://github.com/OpenTagGames/ranked-games" aria-label="Code on GitHub"><svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg><span>Code on GitHub</span></a><h1>Ranked games, second by second</h1><p id="count">Real games, April to November 2026.</p></header>
+  <header><a class="code" href="https://github.com/OpenTagGames/ranked-games" aria-label="Code on GitHub"><svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg><span>Code on GitHub</span></a><h1>Ranked games, second by second</h1></header>
+  <section class="pick choice" aria-label="Which games"></section><p id="count" role="status">Real games, April to November 2026.</p>
   <section class="card" id="watch" aria-label="One game">
     <div class="pick"><label>Map<select id="map"></select></label><button id="other">Another game</button></div>
     <div class="board"><div class="red"><span id="redname">Red</span><b id="red">0</b></div><div class="clock"><b id="clock">0:00</b><span id="which"></span></div><div class="blue"><span id="bluename">Blue</span><b id="blue">0</b></div></div>
@@ -23,7 +24,16 @@
     <p id="said" role="status"></p>
     <div id="me" hidden>
       <h2 id="who"></h2><p id="sum"></p>
-      <div class="pick"><label>Map<select id="fmap"></select></label><label>Month<select id="fmonth"></select></label><button id="csv">Download these games as CSV</button></div>
+      <div class="pick choice" aria-label="Which games of this player"></div>
+      <h3>Rating over time</h3><p id="ratingsaid" role="status"></p>
+      <div id="rating" hidden>
+        <div class="pick"><div class="switch" role="group" aria-label="Rating with" id="ratingkind"><button type="button" data-line="0">Capture the flag</button><button type="button" data-line="1">Neutral flag</button></div></div>
+        <div class="facts" id="ratingfacts"></div><div id="curve" tabindex="0" role="slider" aria-label="Rating after each game"></div>
+        <div class="reading"><p id="reading"></p><a class="button" id="ratingroll" hidden>Watch the balls roll</a></div>
+        <p class="legend"><span><i class="up"></i>rating gained</span><span><i class="down"></i>rating lost</span><span id="evensign"><i class="even"></i>no change</span><span id="gapsign"><i class="gap"></i>games in between are not here</span></p>
+      </div>
+      <div id="counted"><h3>All games of the choice</h3>
+      <div class="pick"><label>Map<select id="fmap"></select></label><button id="csv">Download these games as CSV</button></div>
       <div class="facts" id="totals"></div>
       <h3>Month by month</h3><div class="pick"><label>Show<select id="measure"></select></label></div><div id="months" class="bars"></div>
       <h3>Maps</h3><p id="best"></p><div id="mymaps" class="bars"></div>
@@ -31,11 +41,11 @@
       <form id="askother" class="pick"><label>Another player's name<span class="combo"><input id="othername" role="combobox" aria-label="Another player's name" aria-expanded="false" aria-autocomplete="list" aria-controls="otherlist" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40"><ul id="otherlist" role="listbox" aria-label="Players" hidden></ul></span></label><button>Compare</button></form><p id="saidother" role="status"></p>
       <div class="wide"><table id="mates"></table></div>
       <h3>Games</h3><div class="pick"><label>Order<select id="order"><option value="new">Newest month first</option><option value="old">Oldest month first</option><option value="captures">Most captures</option><option value="returns">Most returns</option><option value="hold">Longest hold</option></select></label></div>
-      <div class="wide list"><table id="games"></table></div><button id="more">Show more</button>
+      <div class="wide list"><table id="games"></table></div><button id="more">Show more</button></div>
       <p class="small">Is this you, and you want to be left out? <button id="showkey">Show my key</button> <code id="key"></code> <a href="https://github.com/OpenTagGames/ranked-games#being-left-out">How that works</a></p>
     </div>
   </section>
-  <section><h2>What the games say</h2><div class="facts" id="facts"></div></section>
+  <section><h2>What the games say</h2><p id="said2" class="small"></p><div class="facts" id="facts"></div></section>
   <section><h2>Take the data</h2><p>All games as Parquet and CSV, with every grab, capture, pop and return, and the players' names. <a href="https://github.com/OpenTagGames/ranked-games">Files, columns and a short loader</a></p></section>
   <footer class="small">Match data: TagPro Analytics (<a href="https://tagpro.eu">tagpro.eu</a>). This collection: CC BY 4.0. An unofficial fan project.</footer>
 </main>

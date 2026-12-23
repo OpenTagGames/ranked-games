@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.2.0
+
+- Choose all games, capture the flag or neutral flag, a season and a month, at the top and on each player's page. Every number, list and address follows.
+- A player's rating after each game as a line, with best, lowest and the rating gained in the chosen time. It holds the games of the public replay set, 82 so far.
+- "Watch the balls roll" opens the replay of a game in the line.
+
 ## 1.1.0
 
 - The players' names: a new column `name` in the players table, and on the page beside the time line, in the list of games and under "With and against".

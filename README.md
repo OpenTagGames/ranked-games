@@ -2,7 +2,7 @@
 
 [![A ranked game replayed as a time line](media/film.webp)](https://opentaggames.github.io/ranked-games/)
 
-**[Watch a game, or find a player](https://opentaggames.github.io/ranked-games/)**: pick a map and a real game runs as a time line, with the players' names. Type part of any name and see that player's captures, returns and hold time month by month, the best map, results with and against others, and every game. Each player and each game has its own address to send, and the games can be downloaded as CSV.
+**[Watch a game, or find a player](https://opentaggames.github.io/ranked-games/)**: pick a map and a real game runs as a time line, with the players' names. Type part of any name and see that player's captures, returns and hold time month by month, the best map, results with and against others, the rating after each game as far as it is known, and every game. Choose capture the flag or neutral flag, a season and a month: every number and list follows. Each player, each game and each choice has its own address to send, and the games can be downloaded as CSV.
 
 This is every ranked game we hold: 60,922 games from March to November 2026, 55,793 of them complete, with 25,262,905 events and 1,522 registered players.
 
@@ -59,6 +59,18 @@ The games themselves stay, because seven others played in them. We also replace 
 ## How it is made
 
 `tools/strip.py` reads the source's bulk files and writes the games with a number for each player, and the name of each number. `tools/build.py` makes all files here from that and leaves out who asked for it.
+
+The kind of flag is the one written in the map's own file. The rating before and after a game and the season stand only in the replays, so `tools/ratings.py` reads the ratings from the public set [ranked-replays](https://github.com/OpenTagGames/ranked-replays): 82 games of 15 December 2026 so far, more with each set. The borders of the seasons were found by reading the season of 61 replays by halving; a game between two games of one season is of that season.
+
+| Season | First and last game that we hold | Complete games on the page |
+|---|---|---|
+| 1 | 7 March to 24 March 2026 | 0 |
+| 2 | 24 March to 14 June 2026 | 17,000 |
+| 3 | 15 June to 14 September 2026 | 22,988 |
+| 4 | 15 September to 14 December 2026 | 15,802 |
+| 5 | from 15 December 2026 | 0 |
+
+For 3 complete games the season is not known. The first season may have begun before our first game, and the last one goes on.
 
 ## Source and licence
 

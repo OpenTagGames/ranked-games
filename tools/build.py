@@ -179,7 +179,6 @@ def page(games, names, called, maps):
                   A([months.index(g[0]) for _, g in good], 'u1'), A([g[3][0] for _, g in good], 'u1'), A([g[3][1] for _, g in good], 'u1'), A([len(g[5]) for _, g in good], 'u1'),
                   A([s[1] for s in seats], '<u4'), A([round(s[10] / 6) for s in seats], '<u2'),
                   *[A([min(255, sum(s[j] for j in js)) for s in seats], 'u1') for js in ((2,), (3,), (4,), (5, 6), (7,), (8,))]])   # team, captures, grabs, all pops, returns, tags
-    open(os.path.join(ROOT, 'docs/data/games.bin.gz'), 'wb').write(gzip.compress(b, 9, mtime=0))
     for k in range(0, len(good), BLOCK):
         block = []
         for _, g in good[k:k + BLOCK]:
@@ -194,34 +193,35 @@ def page(games, names, called, maps):
                 w += bytes((d, (s - 1) << 4 | (team == 2) << 3 | kind))
             block.append(struct.pack('<I', len(w)) + w)
         open(os.path.join(ROOT, f'docs/data/lines/{k // BLOCK}.gz'), 'wb').write(gzip.compress(b''.join(block), 9, mtime=0))
-    # every name with its number and how many complete games, most games first
+    # every name with its number, how many complete games and how many of them with two flags, most games first
+    kind = lambda m: names[str(m)][1] if names[str(m)][1] in ('ctf', 'nf') else None   # the map file's own word, None when it has none
     played = collections.Counter(s[1] for s in seats)
-    json.dump(sorted(([n, name, played[n]] for n, name in called.items()), key=lambda x: (-x[2], x[1].lower())),
+    two = collections.Counter(s[1] for _, g in good if kind(g[1]) == 'ctf' for s in g[5])
+    json.dump(sorted(([n, name, played[n], two[n]] for n, name in called.items()), key=lambda x: (-x[2], x[1].lower())),
               open(os.path.join(ROOT, 'docs/data/names.json'), 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
-    # sums
-    grabs = scored = short = long_lost = early = 0
-    holds, lead2, back2, firstwin, guard, alive = [], 0, 0, 0, 0, 0
-    per = {m: [0, 0, 0, 0, 0] for m in where}
+    # sums over all games, over each kind of flag, and small numbers for each game so that the page can sum up any choice
+    per, sums, small = {m: [0, 0, 0, 0, 0] for m in where}, {}, []
+    fresh = lambda: {'games': 0, 'grabs': 0, 'scored': 0, 'under_two_seconds': 0, 'longest_lost': 0, 'behind_two_and_won': 0, 'first_wins': 0, 'overtime': 0}
     for _, g in good:
         red = g[3][0] > g[3][1]
         p = per[g[1]]
         p[0] += 1; p[1] += sum(g[3]); p[2] += red; p[3] += g[2] > 28830; p[4] += sum(s[5] + s[6] for s in g[5])
         lead, low = 0, 0
         caps = [(e[0], e[2]) for e in g[6] if e[3] == 1]
-        firstwin += (caps[0][1] == 1) == red
         for _, team in caps:
             lead += 1 if (team == 1) == red else -1
             low = min(low, lead)
-        back2 += low <= -2
         got = {(e[0], e[1]) for e in g[6] if e[3] == 1}
-        for e in g[6]:
-            if e[3] == 0:
-                grabs += 1; short += e[5] < 120
-                ok = (e[0] + e[5], e[1]) in got
-                scored += ok
-                if not ok:
-                    long_lost = max(long_lost, e[5])
-        guard += sum(s[11] for s in g[5]); alive += g[2] * 8
+        grabs = [(e[5], (e[0] + e[5], e[1]) in got) for e in g[6] if e[3] == 0]
+        x = {'games': 1, 'grabs': len(grabs), 'scored': sum(ok for _, ok in grabs), 'under_two_seconds': sum(t < 120 for t, _ in grabs),
+             'longest_lost': max([t for t, ok in grabs if not ok], default=0), 'behind_two_and_won': int(low <= -2), 'first_wins': int((caps[0][1] == 1) == red), 'overtime': int(g[2] > 28830)}
+        small.append([x['grabs'], x['under_two_seconds'], x['longest_lost'], x['scored'], x['behind_two_and_won'] | x['first_wins'] << 1 | x['overtime'] << 2])
+        for k in ('all', kind(g[1]) or 'unknown'):
+            t = sums.setdefault(k, fresh())
+            for w in x:
+                t[w] = max(t[w], x[w]) if w == 'longest_lost' else t[w] + x[w]
+    b += b''.join(A([min(65535, r[i]) for r in small], '<u2') for i in range(3)) + b''.join(A([min(255, r[i]) for r in small], 'u1') for i in (3, 4))
+    open(os.path.join(ROOT, 'docs/data/games.bin.gz'), 'wb').write(gzip.compress(b, 9, mtime=0))
     n = len(good)
     pick, seen = collections.defaultdict(list), []
     mixed = random.Random(1).sample(range(n), n)
@@ -234,10 +234,9 @@ def page(games, names, called, maps):
         g = good[j][1]
         if len(pick[g[1]]) < 4 and j not in pick[g[1]]:
             pick[g[1]].append(j)
-    front = {'games': n, 'all': len(games), 'months': months, 'block': BLOCK, 'maps': [[names[str(m)][0], names[str(m)][2], names[str(m)][1], *per[m]] for m in where],
+    front = {'games': n, 'all': len(games), 'months': months, 'block': BLOCK, 'maps': [[names[str(m)][0], names[str(m)][2], kind(m), *per[m]] for m in where],
              'pick': [[[j, good[j][1][2], *good[j][1][3], months.index(good[j][1][0]), [s[1] for s in good[j][1][5]], good[j][0]] for j in pick[m]] for m in where],
-             'sums': {'grabs': grabs, 'scored': scored, 'under_two_seconds': short, 'longest_lost': long_lost, 'behind_two_and_won': back2, 'first_wins': firstwin,
-                      'guarding_share': guard / alive, 'overtime': sum(p[3] for p in per.values())}}
+             'sums': sums}
     json.dump(front, open(os.path.join(ROOT, 'docs/data/front.json'), 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
     print(json.dumps(front['sums']), n)
 
