@@ -46,3 +46,4 @@ td.group { white-space: normal; min-width: 210px; } @media (min-width: 1140px) {
 .legend i.gap { width: 28px; height: 0; border-radius: 0; background: none; border-top: 2px dashed var(--main); }
 @media (min-width: 521px) { .choice [data-choice=season] { width: 390px; padding: 8px 10px; } }
 @media (min-width: 521px) { .choice [data-choice=month] { width: 200px; padding: 8px 10px; } }
+#pages { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 24px; padding-top: 10px; border-top: 1px solid #2c343b; font-size: 15px; } #pages a { color: var(--soft); padding: 10px 0; } #pages [aria-current] { color: var(--text); }
