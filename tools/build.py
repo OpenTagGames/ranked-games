@@ -1,6 +1,5 @@
 """python3 tools/build.py <games.jsonl.gz> <keys.json> <maps.json> <names.json> [processes]
-Step 2 of 2. Works on what tools/strip.py wrote. Writes data/ and docs/data/. Needs numpy and pyarrow.
-Players whose key stands in tools/leftout.txt become number 0 without a name in every game."""
+Step 2 of 2. Works on what tools/strip.py wrote. Writes data/ and docs/data/. Needs numpy and pyarrow."""
 import collections, gzip, io, json, os, random, struct, sys
 from multiprocessing import Pool
 import numpy as np
@@ -99,15 +98,8 @@ def main(source, keyfile, mapfile, namefile, procs=4):
     private = sum(g is None for g in games)
     games = [g for g in games if g]
     keys = json.load(open(keyfile))
-    out_file = os.path.join(ROOT, 'tools', 'leftout.txt')
-    out = {l.split('#')[0].strip() for l in open(out_file)} - {''}
-    gone_numbers = {keys['keys'][k] for k in out if k in keys['keys']}
     present = {s[1] for g in games for s in g[5]}
-    called = {int(n): name for n, name in json.load(open(namefile, encoding='utf-8')).items() if int(n) in present and int(n) not in gone_numbers}
-    for g in games:
-        for s in g[5]:
-            if s[1] in gone_numbers:
-                s[1] = 0
+    called = {int(n): name for n, name in json.load(open(namefile, encoding='utf-8')).items() if int(n) in present}
     names = json.load(open(mapfile))
     maps = sorted({g[1] for g in games})
     rows = collections.Counter(g[1] for g in games)
@@ -163,7 +155,7 @@ def main(source, keyfile, mapfile, namefile, procs=4):
     page(games, names, called, maps)
     print(json.dumps({'games': n, 'private rooms left out': private, 'complete': why[''], 'not complete': {k: v for k, v in why.items() if k}, 'events': len(E),
           'kinds': {k: int((E[:, 4] == i).sum()) for i, k in enumerate(KINDS)}, 'blocking left out': sum(g[8] for g in games), 'seats': len(P), 'most seats': int(P[:, 1].max()), 'numbers': len(set(T['number'].tolist())),
-          'with a name': len(called), 'left out on request': len(gone_numbers), 'maps': len(maps), 'maps without an id': [(names[str(m)][0], rows[m]) for m in maps if names[str(m)][2] is None],
+          'with a name': len(called), 'maps': len(maps), 'maps without an id': [(names[str(m)][0], rows[m]) for m in maps if names[str(m)][2] is None],
           'modes': dict(collections.Counter(names[str(g[1])][1] for g in games)), 'months': dict(collections.Counter(g[0] for g in games)),
           'more than eight': sum(len(g[5]) > 8 for g in games), 'fewer than eight': sum(len(g[5]) < 8 for g in games)}, indent=1))
 

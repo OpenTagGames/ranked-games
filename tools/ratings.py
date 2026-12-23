@@ -7,15 +7,12 @@ The rating before and after a game, and the season, stand only in the replays. W
 order.json (private, it holds days): {"<day>_<anything>": [number of the game, ...]} in the order the games were played.
 seasons.json (optional): {"<number of a game>": season} for games whose season was read without copying the replay.
 A game between two games of the same season is of that season. For all others the season stays unknown."""
-import glob, gzip, hashlib, json, os, struct, sys, unicodedata
+import glob, gzip, json, os, struct, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KIND = {'ctf': 0, 'nf': 1}
 
 
 def main(packs, order=None, probes=None):
-    out = {l.split('#')[0].strip() for l in open(os.path.join(ROOT, 'tools', 'leftout.txt'))} - {''}
-    plain = lambda name: unicodedata.normalize('NFC', name).strip().lower()
-    hidden = lambda name: bool(out) and hashlib.pbkdf2_hmac('sha256', plain(name).encode(), b'ranked-games 2026', 600_000, 12).hex() in out   # as in strip.py
     games = {}
     for f in glob.glob(os.path.join(packs, '*.rrp.json')):
         pack = open(f[:-5], 'rb').read()
@@ -53,8 +50,6 @@ def main(packs, order=None, probes=None):
                 continue   # somebody who left and came back stands in the list twice
             seen.add(number); names[number] = name
             players.setdefault(number, []).append([g, row[1], kind, meta['season'], before, after, row[10], m, *(row[5:7] if team == 1 else row[6:4:-1]), tier, part])
-    for number in [n for n, name in names.items() if hidden(name)]:
-        del players[number]
     folder = os.path.join(ROOT, 'docs/data/rating')
     os.makedirs(folder, exist_ok=True)
     for f in os.listdir(folder):

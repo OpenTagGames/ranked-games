@@ -46,17 +46,9 @@ The files show the names that registered players had in public ranked games. The
 - Players without a registered name have no name in the files, and a new number in each game. The page calls them "Some Ball".
 - There are no servers, no match numbers, no account numbers and no dates, only the month.
 
-If you do not want to be in here, read on.
-
-## Being left out
-
-Open an issue with your name in the game. We build again without it: your name is then in none of the files, your number is 0 in every game, and nobody can find you on the page.
-
-The games themselves stay, because seven others played in them. We also replace the old files in the history of this repository, but we cannot call back copies that others have already made. Your names on the source's pages are up to the source.
-
 ## How it is made
 
-`tools/strip.py` reads the source's bulk files and writes the games with a number for each player, and the name of each number. `tools/build.py` makes all files here from that and leaves out who asked for it.
+`tools/strip.py` reads the source's bulk files and writes the games with a number for each player, and the name of each number. `tools/build.py` makes all files here from that.
 
 The kind of flag is the one written in the map's own file. The rating before and after a game and the season stand only in the replays, so `tools/ratings.py` reads the ratings from the public set [ranked-replays](https://github.com/OpenTagGames/ranked-replays): 82 games of 15 December 2026 so far, more with each set. The borders of the seasons were found by reading the season of 61 replays by halving; a game between two games of one season is of that season.
 

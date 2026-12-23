@@ -13,7 +13,7 @@ const load = async (file) => {
 const plain = (name) => name.normalize('NFC').trim().toLowerCase(), fold = (name) => name.normalize('NFKD').replace(/\p{M}/gu, '').trim().toLowerCase();
 const ratedOf = new Map((rated?.players ?? []).map((p) => [p[0], p])); { const had = new Set(people.map((p) => p[0])); for (const p of ratedOf.values()) if (!had.has(p[0])) people.push([p[0], p[1], 0, 0]); }   // players who are only in the replays
 const nameOf = new Map(people.map((p) => [p[0], p[1]])), byName = new Map(people.map((p) => [plain(p[1]), p]));
-const called = (n) => nameOf.get(n) ?? (n === 0 ? 'Left out' : 'Some Ball');   // 0 asked to be left out; the others had no registered name
+const called = (n) => nameOf.get(n) ?? 'Some Ball';   // no registered name
 /* the choice at the top and on a player's page: kind of flag, season, month. It stands in the address */
 const F = { kind: '', season: '', month: '' }, KINDS = { ctf: 'capture the flag', nf: 'neutral flag', unknown: 'kind of flag not known' }, kindOf = (m) => front.maps[m][2] ?? 'unknown', kinds = ['ctf', 'nf', ...(front.sums.unknown ? ['unknown'] : [])];
 const address = (player, id) => { const q = new URLSearchParams(); if (player) q.set('player', player); for (const k in F) if (F[k]) q.set(k, F[k]); if (id) q.set('game', id); return `${location.pathname}${q.size ? `?${q}` : ''}`; };
